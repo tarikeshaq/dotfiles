@@ -261,6 +261,44 @@ reference is learnit's `docs/` and ADR 0010.
 - `docs.yml` builds and deploys on merge. It skips while the service lacks the OAuth client id or secret.
 - **Update the page that describes a change in the same PR.** `CLAUDE.md`/`AGENTS.md` stay a short briefing that links into `docs/`.
 
+### Paid acquisition (ads) without browser trackers
+
+Reference implementation: `tarikeshaq/learnit`, ADR 0012 and
+`docs/analytics/ad-measurement.md`.
+
+- **Capture per visit:**
+  - `utm_*` and click IDs (`gclid`/`gbraid`/`wbraid`/`fbclid`) live in
+    `sessionStorage` and are sent with the signup, first touch, stored as-is.
+  - Never fail a signup over bad tags.
+- **Region from the IP, server-side:**
+  - MaxMind GeoLite2 City in a GCS bucket, refreshed weekly by a workflow
+    (the licence requires a current copy and attribution).
+  - Store country/state/DMA, never the IP.
+- **Server-side conversions only, no pixels:**
+  - **Meta Conversions API:** hashed email, `fbc`, `client_user_agent`, a
+    stable `event_id`.
+  - **Google: the Data Manager API** (`datamanager.googleapis.com/v1/events:ingest`),
+    not `ConversionUploadService.UploadClickConversions`, which is closed to
+    new integrations.
+  - Queue one row per signup and platform; retry hourly; expire per platform
+    (Meta 7 days).
+- **Opt-out:** a calm "Your privacy choices" link and toggle, an email
+  opt-out, and honouring Global Privacy Control (`Sec-GPC`). Avoid "sell my
+  data" wording; it costs signups and we don't sell.
+- **Outcome feed:** a scheduled BigQuery query materializes counts-only
+  results into a dedicated dataset, readable by the one consumer's SA.
+- **Carry acquisition onto the account at sign-up**, so activation and
+  retention can be cut by campaign later.
+- **Keyless Google Ads:** add the runtime SA as a user on the ad account.
+  - API access is approved per Cloud project: Cloud Console → Google Ads API
+    overview → Explorer → Basic, after brand verification. Not the
+    App-conversion form.
+  - Enable `googleads` and `datamanager` as standalone `google_project_service`
+    resources.
+- **Pick the ad-account currency before creating accounts.** It's permanent
+  on Google Ads (and Meta), and cross-platform budget comparisons need one
+  currency.
+
 ### GCP gotchas I've already paid for
 
 - **Cloud Run domain mappings** 403 ("Caller is not authorized to administer the domain") unless the Terraform SA is a verified **Owner** of the domain in Google Search Console. This is a manual step per domain.
@@ -277,5 +315,14 @@ reference is learnit's `docs/` and ADR 0010.
   `[/cloudsql/p:r:i]:5432`.
 - Once Terraform sets any field in a Cloud Run `resources` block it owns all
   of them, so restate `startup_cpu_boost = true` or every apply turns it off.
+- Cloud Run rejects less than **512Mi** memory with 1 CPU always allocated.
+- A new log-based metric and an alert policy on it in the same apply can fail
+  with "Cannot find metric(s)…". The metric takes up to 10 minutes to appear,
+  so re-run the apply.
+- Log-based alerts that match two words (e.g. `[jobs]` + `failed`) also match
+  benign summaries like `'failed': 0`. Add a `severity>=ERROR` floor.
+- Test external API integrations with a `validateOnly` / test-event call
+  against the real service before calling them done. Unit tests against
+  fakes can't catch a wrong endpoint or a deprecated API.
 - The `*.run.app` URL isn't known until after creation. Use the custom domain for OIDC audiences and CORS to avoid chicken-and-egg problems.
 - Cost defaults for staging/research: Cloud SQL `db-f1-micro` (zonal), Cloud Run `min_instances = 0`. Call out anything that adds meaningful idle cost (GKE control plane, HA Cloud SQL, min instances > 0) before adding it.
