@@ -39,7 +39,12 @@ In the main Claude Code session, act as an orchestrator. Define the task, plan i
 
   Prefer these over the built-in `Explore`/`general-purpose`, which run on the main model. If a cheap agent fails, escalate one tier instead of resending the same brief.
 - **Don't delegate trivia.** Do inline anything you can finish in a handful of tool calls (one grep, a known file, a one-line fix), and tightly coupled edit-test loops. A subagent starts cold and costs more tokens.
-- **Run independent work in parallel.** Launch independent agents in one message. Writers running in parallel must own disjoint files. Otherwise run them in sequence, or use `isolation: "worktree"` in plain git repos.
+- **Run independent work in parallel.** Launch independent agents in one message. Read-only agents need no isolation. For writers, pick whatever parallelizes the task best:
+  - **Shared tree with disjoint files.** Use this when parallel edits don't overlap and must build together (separate modules, or code alongside its docs). It needs no setup and keeps one warm build cache.
+  - **One working copy per writer.** Use this when edits may overlap, when each agent needs its own build and test runs, or when you're comparing alternative attempts. Each new copy starts from a cold build and has no ignored files (`target/`, `node_modules/`, `.env`).
+    - In jj repos, use `jj workspace add ../<repo>-<task> --name <task> -r <base>` and tell the agent to work in that directory. Its commits appear in your repo immediately. Rebase or squash them into the stack, then run `jj workspace forget <task>` and delete the directory.
+    - In plain git repos, use `isolation: "worktree"`.
+  - **Sequential.** Use this when each step depends on the previous one.
 - **Write self-contained briefs.** Subagents can't see this conversation. Every brief gives:
   - the objective;
   - the context (paths, decisions, constraints);
