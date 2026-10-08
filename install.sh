@@ -41,7 +41,7 @@ if [ "$1" = "--restore" ] || [ "$1" = "-r" ]; then
             backup=$(find "$target_dir" -maxdepth 1 -name "${target_name}.backup.*" -type d 2>/dev/null | sort -r | head -n 1)
         fi
 
-        if [ -z "$backup" ] && [ "$target_name" = "skills" ]; then
+        if [ -z "$backup" ] && { [ "$target_name" = "skills" ] || [ "$target_name" = "agents" ]; }; then
             backup=$(find "$target_dir" -maxdepth 1 -name "${target_name}.backup.*" -type d 2>/dev/null | sort -r | head -n 1)
         fi
 
@@ -67,6 +67,7 @@ if [ "$1" = "--restore" ] || [ "$1" = "-r" ]; then
     restore_backup "$HOME/.config/nvim"
     restore_backup "$HOME/.config/jj"
     restore_backup "$HOME/.claude/skills"
+    restore_backup "$HOME/.claude/agents"
     restore_backup "$HOME/.claude/CLAUDE.md"
     restore_backup "$HOME/.codex/AGENTS.md"
     restore_backup "$HOME/.cursor/skills"
@@ -278,6 +279,7 @@ fi
 # Install global agent instructions (only if tool directories exist)
 if [ -d "$HOME/.claude" ]; then
     create_symlink "$DOTFILES_DIR/agents/AGENTS.md" "$HOME/.claude/CLAUDE.md"
+    create_symlink "$DOTFILES_DIR/claude/agents" "$HOME/.claude/agents"
 else
     echo -e "${YELLOW}Skipping Claude Code instructions (~/.claude not found)${NC}"
 fi

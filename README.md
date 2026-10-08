@@ -88,6 +88,8 @@ dotfiles/
 ├── nvim/               # Neovim configuration directory
 ├── skills/             # LLM skills (Claude Code & Cursor)
 ├── agents/AGENTS.md    # Global agent instructions (Claude Code & Codex)
+├── claude/agents/      # Default Claude Code subagents
+├── docs/adr/           # Architecture decision records
 ├── install.sh          # Installation and restore script
 ├── CLAUDE.md           # Documentation for AI assistants
 └── README.md           # This file
@@ -124,6 +126,22 @@ skills/
 - `~/.codex/AGENTS.md` — Codex's global instructions
 
 Each link is only created if the tool's directory exists. Edit the file in this repo; every new session picks it up. Project-level `CLAUDE.md` / `AGENTS.md` files still take precedence for project specifics.
+
+## Default Subagents
+
+`claude/agents/` is symlinked to `~/.claude/agents`, so these Claude Code subagents exist in every project. Each one pins a model and an effort level:
+
+| Agent | Model / effort | Use |
+|---|---|---|
+| `scout` | sonnet / low | Read-only code search |
+| `researcher` | sonnet / medium | Cited web and docs research |
+| `checker` | sonnet / low | Run builds and tests, report failures only |
+| `implementer` | sonnet / medium | Well-specified implementation steps |
+| `deep-implementer` | opus / high | Hard features and debugging |
+| `planner` | opus / xhigh | Read-only design and milestone plans |
+| `reviewer` | opus / high | Adversarial read-only review |
+
+A project's `.claude/agents/` overrides an agent with the same name. The rationale is in [ADR 0001](docs/adr/0001-orchestrator-with-role-subagents.md).
 
 ## Zsh Plugins Included
 

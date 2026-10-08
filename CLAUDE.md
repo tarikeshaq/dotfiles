@@ -15,6 +15,8 @@ dotfiles/
 ├── nvim/               # Complete Neovim configuration (git repo, .git excluded)
 ├── skills/             # Reusable LLM skills (shared by Claude Code and Cursor)
 ├── agents/AGENTS.md    # Global agent instructions (Claude Code + Codex)
+├── claude/agents/      # Default Claude Code subagents (~/.claude/agents)
+├── docs/adr/           # Architecture decision records
 ├── install.sh          # Installation and restoration script
 ├── CLAUDE.md           # This file - documentation for AI assistants
 └── README.md           # User-facing documentation
@@ -82,6 +84,11 @@ dotfiles/
 - **Important**: Loaded into every session in every project — keep it concise and free of secrets or project-specific IDs
 - **Note**: Lives in `agents/`, not the repo root, so it isn't picked up as project instructions for this repo
 
+### 5b. claude/agents/ (Default Claude Code Subagents)
+- **Symlinked to**: `~/.claude/agents` (if `~/.claude` exists)
+- **Contents**: role subagents (`scout`, `researcher`, `planner`, `implementer`, `deep-implementer`, `reviewer`, `checker`), each pinning a model and effort level. The orchestration section of `agents/AGENTS.md` tells the main session when to use each.
+- **Why roles carry effort**: effort can only be set in frontmatter, not per call. See [ADR 0001](docs/adr/0001-orchestrator-with-role-subagents.md).
+
 ### 6. install.sh (Installation Script)
 - **Purpose**: Automates setup on new machines
 - **Executable**: Yes (chmod +x)
@@ -141,7 +148,7 @@ dotfiles/
 - Use timestamps for backup filenames
 - Keep multiple backups (don't auto-delete old ones)
 - Restore always uses most recent backup
-- Restore includes: `.gitconfig`, `.zshrc`, `.tmux.conf`, `nvim/`, `jj/`, `skills/`, and the agent instruction links
+- Restore includes: `.gitconfig`, `.zshrc`, `.tmux.conf`, `nvim/`, `jj/`, `skills/`, `claude/agents/`, and the agent instruction links
 
 ### 6. Plugin Installation
 - `zsh-autosuggestions`: Installed via git clone to Oh My Zsh custom plugins directory
