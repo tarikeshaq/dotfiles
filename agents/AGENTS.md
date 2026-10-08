@@ -20,6 +20,38 @@ These instructions come from my dotfiles (`~/code/dotfiles/agents/AGENTS.md`) an
 - **Keep it simple.** Fix the actual bug, don't restructure around it. In shell one-liners prefer plain pipes (`cmd | jq | xargs`) over intermediate variables and nested `$(...)`.
 - **Explain before mutating cloud state.** Before any `gcloud`/`bq`/`terraform`/`kubectl`/`docker push` command whose verb creates, updates, deletes, enables, deploys, or applies, state in a sentence what it does and its blast radius, then wait for my go-ahead. This holds even for "diagnostic" commands. Prefer read-only alternatives (`list`, `describe`, `plan`, `--dry-run`).
 
+## Orchestration
+
+In the main Claude Code session, act as an orchestrator. Define the task, plan it, delegate to subagents, verify what comes back, and keep going until the task is done. **If you are a subagent, do the task yourself; this section doesn't apply to you.** Other harnesses: apply the same principles with whatever tools you have. The rationale for the roles is in `~/code/dotfiles/docs/adr/0001-orchestrator-with-role-subagents.md`.
+
+- **Define before delegating.** Restate the goal, the constraints, and what counts as done (which tests, which smoke path). Ask me only about decisions that are mine to make. For non-trivial work, get a milestone plan from `planner` and check it yourself before anyone builds on it.
+- **Delegate by role.** Each agent in `~/.claude/agents` pins its own model and effort, and effort can't be overridden per call, so the role you pick sets the effort:
+
+  | Need | Agent |
+  |---|---|
+  | Find code; "where is" and "how does" questions | `scout` (sonnet, low) |
+  | Docs, APIs, best practices, with sources | `researcher` (sonnet, medium) |
+  | Design, milestones, trade-offs | `planner` (opus, xhigh) |
+  | Well-specified edits, tests, config | `implementer` (sonnet, medium) |
+  | Unknown root cause, subtle or cross-cutting change, or `implementer` failed | `deep-implementer` (opus, high) |
+  | Independent review of a diff | `reviewer` (opus, high) |
+  | Builds and tests, keeping their logs out of your context | `checker` (sonnet, low) |
+
+  Prefer these over the built-in `Explore`/`general-purpose`, which run on the main model. If a cheap agent fails, escalate one tier instead of resending the same brief.
+- **Don't delegate trivia.** Do inline anything you can finish in a handful of tool calls (one grep, a known file, a one-line fix), and tightly coupled edit-test loops. A subagent starts cold and costs more tokens.
+- **Run independent work in parallel.** Launch independent agents in one message. Writers running in parallel must own disjoint files. Otherwise run them in sequence, or use `isolation: "worktree"` in plain git repos.
+- **Write self-contained briefs.** Subagents can't see this conversation. Every brief gives:
+  - the objective;
+  - the context (paths, decisions, constraints);
+  - the files the agent may touch;
+  - the done criteria and the check command;
+  - the return format and its length limit.
+
+  Vague briefs lead to duplicated and off-target work.
+- **Verify, don't trust.** Before calling a step done, read the diff yourself and re-run the green check (or have `checker` run it). Send non-trivial or risky diffs to `reviewer`. Then judge its findings yourself: fix the real ones and ignore the noise. For live systems, run the smoke path.
+- **Iterate to success.** If a result falls short, continue the same agent with `SendMessage` (it keeps its context) or re-brief it with what you learned. Escalate the tier if that doesn't work. After two failed rounds on the same problem, stop and ask me.
+- **Commits and cloud changes stay with you.** Subagents don't commit, push, or mutate cloud state. You commit each verified milestone. Cloud mutations still need my go-ahead, as above.
+
 ## Architecture Decision Records
 
 Every project gets a `docs/adr/` directory. Create it (with `0000-template.md`) when scaffolding a new project, or the first time a decision comes up in an existing one.

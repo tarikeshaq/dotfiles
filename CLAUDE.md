@@ -80,7 +80,7 @@ dotfiles/
 - **Symlinked to**:
   - `~/.claude/CLAUDE.md` (if `~/.claude` exists — Claude Code user memory, loaded in every session)
   - `~/.codex/AGENTS.md` (if `~/.codex` exists — Codex global instructions)
-- **Contents**: cross-project working preferences, default app stack, and the GCP/Terraform playbook generalized from `learnit` (`infra/`)
+- **Contents**: cross-project working preferences, subagent orchestration rules, default app stack, and the GCP/Terraform playbook generalized from `learnit` (`infra/`)
 - **Important**: Loaded into every session in every project — keep it concise and free of secrets or project-specific IDs
 - **Note**: Lives in `agents/`, not the repo root, so it isn't picked up as project instructions for this repo
 
