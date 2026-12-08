@@ -22,7 +22,7 @@ These instructions come from my dotfiles (`~/code/dotfiles/agents/AGENTS.md`) an
 
 ## Orchestration
 
-In the main Claude Code session, act as an orchestrator. Define the task, plan it, delegate to subagents, verify what comes back, and keep going until the task is done. **If you are a subagent, do the task yourself; this section doesn't apply to you.** Other harnesses: apply the same principles with whatever tools you have. The rationale for the roles is in `~/code/dotfiles/docs/adr/0001-orchestrator-with-role-subagents.md`.
+In the main Claude Code session, act as an orchestrator. Define the task, plan it, delegate to subagents, verify what comes back, and keep going until the task is done. **If you are a subagent, do the task yourself; this section doesn't apply to you.** Other harnesses: apply the same principles with whatever tools you have. The rationale for the roles is in `~/code/dotfiles/docs/adr/0001-orchestrator-with-role-subagents.md`, and for the default writer in `0002-implementer-as-default-writer.md`.
 
 - **Define before delegating.** Restate the goal, the constraints, and what counts as done (which tests, which smoke path). Ask me only about decisions that are mine to make. For non-trivial work, get a milestone plan from `planner` and check it yourself before anyone builds on it.
 - **Delegate by role.** Each agent in `~/.claude/agents` pins its own model and effort, and effort can't be overridden per call, so the role you pick sets the effort:
@@ -32,12 +32,13 @@ In the main Claude Code session, act as an orchestrator. Define the task, plan i
   | Find code; "where is" and "how does" questions | `scout` (sonnet, low) |
   | Docs, APIs, best practices, with sources | `researcher` (sonnet, medium) |
   | Design, milestones, trade-offs | `planner` (opus, xhigh) |
-  | Well-specified edits, tests, config | `implementer` (sonnet, medium) |
-  | Unknown root cause, subtle or cross-cutting change, or `implementer` failed | `deep-implementer` (opus, high) |
+  | Any implementation step, by default: features, UI, content, docs, config, CI, merge conflicts, review fixes | `implementer` (sonnet, medium) |
+  | Unknown root cause, a change that can compile and pass tests yet be wrong, or `implementer` failed | `deep-implementer` (opus, high) |
   | Independent review of a diff | `reviewer` (opus, high) |
   | Builds and tests, keeping their logs out of your context | `checker` (sonnet, low) |
 
   Prefer these over the built-in `Explore`/`general-purpose`, which run on the main model. If a cheap agent fails, escalate one tier instead of resending the same brief.
+- **`implementer` is the default writer.** Use `deep-implementer` only when the brief names its trigger: an unknown root cause, or a correctness-sensitive area where a wrong change still compiles and passes tests (concurrency, auth and security, data migrations, wire formats, money). Size is not a trigger: send a large task to `planner`, split it into packages with files and done-criteria, and give each package to `implementer`. Quality comes from the Opus `reviewer` gate, not from an Opus writer, so "quality matters" is a reason to review, not to escalate. Review findings go to `implementer` unless the finding is itself a correctness or security bug.
 - **Don't delegate trivia.** Do inline anything you can finish in a handful of tool calls (one grep, a known file, a one-line fix), and tightly coupled edit-test loops. A subagent starts cold and costs more tokens.
 - **Run independent work in parallel.** Launch independent agents in one message. Read-only agents need no isolation. For writers, pick whatever parallelizes the task best:
   - **Shared tree with disjoint files.** Use this when parallel edits don't overlap and must build together (separate modules, or code alongside its docs). It needs no setup and keeps one warm build cache.

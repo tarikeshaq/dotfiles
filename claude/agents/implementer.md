@@ -1,6 +1,6 @@
 ---
 name: implementer
-description: Executes a well-specified implementation step: the files, interfaces, and done-criteria are already known. Use for routine features, mechanical refactors, test writing, and config edits.
+description: The default writer for any implementation step with a clear goal and done-criteria, large or small: features, UI screens, content and exercise generation, docs, config and CI, merge conflicts, and review fixes. Split big work into packages rather than escalating. Use deep-implementer only for an unknown root cause, correctness-sensitive code (concurrency, auth, migrations, wire formats, money), or after this agent failed.
 disallowedTools: Agent
 model: sonnet
 effort: medium

@@ -1,6 +1,6 @@
 ---
 name: deep-implementer
-description: Hard implementation and debugging. Use when the root cause is unknown, the change is cross-cutting or subtle (concurrency, data migrations, security, tricky types), or a cheaper implementer already failed.
+description: Escalation tier for hard implementation and debugging, not the default. Use only when the root cause is unknown, the change is correctness-sensitive in a way tests may not catch (concurrency, auth and security, data migrations, wire formats, money, tricky types), or implementer already failed on the step. Not for work that is merely large, cross-cutting UI or content, CI/config, merge conflicts, or routine review fixes: split those and use implementer.
 disallowedTools: Agent
 model: opus
 effort: high
