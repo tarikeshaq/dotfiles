@@ -136,8 +136,8 @@ Each link is only created if the tool's directory exists. Edit the file in this 
 | `scout` | sonnet / low | Read-only code search |
 | `researcher` | sonnet / medium | Cited web and docs research |
 | `checker` | sonnet / low | Run builds and tests, report failures only |
-| `implementer` | sonnet / medium | Well-specified implementation steps |
-| `deep-implementer` | opus / high | Hard features and debugging |
+| `implementer` | sonnet / medium | Default writer for implementation steps |
+| `deep-implementer` | opus / high | Escalation: unknown root causes, correctness-sensitive code |
 | `planner` | opus / xhigh | Read-only design and milestone plans |
 | `reviewer` | opus / high | Adversarial read-only review |
 
