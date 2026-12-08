@@ -87,7 +87,7 @@ dotfiles/
 ### 5b. claude/agents/ (Default Claude Code Subagents)
 - **Symlinked to**: `~/.claude/agents` (if `~/.claude` exists)
 - **Contents**: role subagents (`scout`, `researcher`, `planner`, `implementer`, `deep-implementer`, `reviewer`, `checker`), each pinning a model and effort level. The orchestration section of `agents/AGENTS.md` tells the main session when to use each.
-- **Why roles carry effort**: effort can only be set in frontmatter, not per call. See [ADR 0001](docs/adr/0001-orchestrator-with-role-subagents.md).
+- **Why roles carry effort**: the frontmatter sets each role's default effort; the orchestrator may adjust it per call. See [ADR 0001](docs/adr/0001-orchestrator-with-role-subagents.md) and [ADR 0003](docs/adr/0003-per-call-effort.md).
 
 ### 6. install.sh (Installation Script)
 - **Purpose**: Automates setup on new machines

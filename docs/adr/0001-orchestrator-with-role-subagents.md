@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-10-08
+- Amended by: [0003](0003-per-call-effort.md) (effort can now be set per call)
 
 ## Context
 I want Claude Code's main session to act as an orchestrator: it defines the work, plans it, delegates to subagents, checks their output, and iterates until done. It should pick model and reasoning effort per task: cheap and fast for trivial work, strong and slow for hard work.
