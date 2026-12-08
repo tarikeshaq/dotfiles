@@ -210,6 +210,11 @@ export PATH="$PATH:$HOME/clangd_21.1.0/bin"
 export PATH="$PATH:$HOME/.local/share/coursier/bin"
 # <<< coursier install directory <<<
 
+# sccache: share compiled Rust deps across repos and jj workspaces (only if installed)
+if command -v sccache &> /dev/null; then
+  export RUSTC_WRAPPER=sccache
+fi
+
 # JJ completion - only load if jj is installed
 if command -v jj &> /dev/null; then
   source <(jj util completion zsh)

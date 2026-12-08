@@ -13,6 +13,8 @@ These instructions come from my dotfiles (`~/code/dotfiles/agents/AGENTS.md`) an
 - **Plan, then mini-milestones.** For non-trivial work, state what/why/how first, then split it into small milestones that each end with passing tests and a commit. For long efforts, persist the plan in the repo's `AGENTS.md`/`CLAUDE.md` so it survives across sessions.
 - **Red-green, incremental.** Write the failing test first, make it pass, move on. Test small pieces before composing them. One feature at a time.
 - **Checkpoint often.** For multi-step features: one PR at the end with one commit per testable step, so I can check out any intermediate state. Every commit compiles and passes tests.
+- **Fast checks while iterating, the full check once.** While working, run the cheapest check that covers the change: type-check or compile (`cargo check`, `tsc --noEmit`) and the tests for the module you touched (`cargo test -p <crate>`, a single test file). Run the full green check (format, lint, whole test suite) once, before reporting or committing. Prefer the faster runner when the project has one (`cargo nextest`).
+- **Wait, don't poll.** Run long commands in the background and act on the completion notice instead of `sleep`/`until` loops.
 - **Tests are necessary, not sufficient.** If a change touches a live system (API, cloud resource, deploy), also run the real smoke path before calling it done.
 - **Debug UI in a real browser.** For frontend bugs and UI changes, use the Claude in Chrome extension (`mcp__claude-in-chrome__*` tools) to load the page, take screenshots, and read the console and network requests, rather than guessing from source. Chrome runs on the Windows host and reaches WSL dev servers through `localhost` forwarding. I handle any sign-in myself.
 - **Record shortcuts.** When deferring something, note it in the repo's `TECH_DEBT.md` (or equivalent) in the same commit.
@@ -60,7 +62,7 @@ In the main Claude Code session, act as an orchestrator. Define the task, plan i
   - the return format and its length limit.
 
   Vague briefs lead to duplicated and off-target work.
-- **Verify, don't trust.** Before calling a step done, read the diff yourself and re-run the green check (or have `checker` run it). Send non-trivial or risky diffs to `reviewer`. Then judge its findings yourself: fix the real ones and ignore the noise. For live systems, run the smoke path.
+- **Verify, don't trust.** Before calling a step done, read the diff yourself and re-run the green check (or have `checker` run it). Send non-trivial or risky diffs to `reviewer`. Then judge its findings yourself: fix the real ones and ignore the noise. Only blocking findings (correctness, security, a broken contract) earn another review round; nits go to `TECH_DEBT.md`. After two rounds on the same change, stop and ask me. For live systems, run the smoke path.
 - **Iterate to success.** If a result falls short, continue the same agent with `SendMessage` (it keeps its context) or re-brief it with what you learned. Escalate the tier if that doesn't work. After two failed rounds on the same problem, stop and ask me.
 - **Commits and cloud changes stay with you.** Subagents don't commit, push, or mutate cloud state. You commit each verified milestone. Cloud mutations still need my go-ahead, as above.
 
