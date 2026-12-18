@@ -182,7 +182,7 @@ Two one-time, **idempotent** `gcloud` scripts (`set -euo pipefail`, `describe ||
 - **`infra/bootstrap/bootstrap.sh` (each app repo, once per app):** create the app projects and link billing; enable the APIs Terraform needs before its first run; in the admin project, create the app's state bucket (uniform access, public access prevention, versioning) and its `tf-<app>` / `tf-<app>-plan` SAs with the grants and WIF bindings above; print the admin project number and SA emails for GitHub secrets and tfvars.
 - Any app SA bound through WIF (the app's `<app>-ci` deploy SA too) uses the **admin** project number in its `principalSet://iam.googleapis.com/projects/<admin number>/locations/global/workloadIdentityPools/github-pool/…` member.
 
-Reference implementation: `tarikeshaq/plate-club`, file `infra/bootstrap/bootstrap.sh` (local clone at `~/code/plate-club`).
+Reference implementation: `tarikeshaq/barhenge`, file `infra/bootstrap/bootstrap.sh` (local clone at `~/code/barhenge`).
 
 ### Repo layout
 
