@@ -89,6 +89,11 @@ dotfiles/
 - **Contents**: role subagents (`scout`, `researcher`, `planner`, `implementer`, `deep-implementer`, `reviewer`, `checker`), each pinning a model and effort level. The orchestration section of `agents/AGENTS.md` tells the main session when to use each.
 - **Why roles carry effort**: the frontmatter sets each role's default effort; the orchestrator may adjust it per call. See [ADR 0001](docs/adr/0001-orchestrator-with-role-subagents.md) and [ADR 0003](docs/adr/0003-per-call-effort.md).
 
+### 5c. gcp/admin-bootstrap.sh (Shared GCP Admin Project)
+- **Purpose**: one-time, idempotent gcloud script for `personal-admin-<sfx>`, the project that holds every app's Terraform state, Terraform SAs and the GitHub WIF pool. Each app repo's `infra/bootstrap/bootstrap.sh` adds its own bucket, SAs and bindings there.
+- **Why shared**: see [ADR 0004](docs/adr/0004-shared-personal-admin-project.md).
+- **Important**: it creates cloud resources. Run it only on purpose; it holds no credentials or billing ids (both are passed as env vars).
+
 ### 6. install.sh (Installation Script)
 - **Purpose**: Automates setup on new machines
 - **Executable**: Yes (chmod +x)

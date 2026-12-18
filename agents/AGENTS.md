@@ -162,24 +162,27 @@ I use **GCP** via `gcloud`, managed with **Terraform**. Default region `us-centr
 
 ### Project topology
 
-- **User-facing apps:** three GCP projects sharing a random 6-hex suffix (project IDs are globally unique; generate with `openssl rand -hex 3`):
-  - `<app>-admin-<sfx>`: Terraform state bucket, Terraform SA, WIF pool. **Not managed by Terraform.**
-  - `<app>-staging-<sfx>` and `<app>-prod-<sfx>`: managed by Terraform, referenced via `data "google_project"` (not created by it).
-- **Personal/research tools:** a single project (`<app>-<sfx>` or `<app>-teshaq`) with state bucket `<project>-tf-state` in the same project.
+All Terraform state, Terraform service accounts and GitHub CI identity live in **one shared admin project, `personal-admin-<sfx>`** (find it with `gcloud projects list --filter="projectId:personal-admin-*"`), across every app ([ADR 0004](../docs/adr/0004-shared-personal-admin-project.md)). It is not managed by Terraform, carries a deletion lien, and is created by `gcp/admin-bootstrap.sh` in this repo (already run; don't re-run without asking).
+
+- **What it holds:**
+  - One WIF pool `github-pool` with OIDC provider `github-provider` (issuer `https://token.actions.githubusercontent.com`). The provider only admits repos owned by my GitHub account (`assertion.repository_owner_id`); which repo may use which SA is decided by per-SA bindings.
+  - Per app: a state bucket `<app-project>-tf-state` and two SAs, `tf-<app>` (`roles/owner` on that app's projects, `storage.objectAdmin` on that app's bucket, WIF-bound to `main` of that app's repo only) and `tf-<app>-plan` (read-only on the app's projects, `objectViewer` on its bucket, WIF-bound to the whole repo for PR plans).
+  - Never one Terraform SA across apps: each app's CI can only reach its own projects and state.
+- **App projects** share a random 6-hex suffix per app (project IDs are globally unique; `openssl rand -hex 3`):
+  - **User-facing apps:** `<app>-staging-<sfx>` and `<app>-prod-<sfx>`, managed by Terraform, referenced via `data "google_project"` (not created by it).
+  - **Personal/research tools:** a single project `<app>-<sfx>`.
 - Naming: short `<app>` prefix for project-scoped resources (`<app>-runtime`, `<app>-ci`); the full project ID or suffix for globally unique ones (buckets).
+- **Legacy:** learnit and variable still use their own `<app>-admin-<sfx>` projects; their state moves to the shared admin project later.
 
-### Bootstrap (`infra/bootstrap/bootstrap.sh`)
+### Bootstrap
 
-A one-time, **idempotent** `gcloud` script (`set -euo pipefail`, `describe || create` for every resource) for the chicken-and-egg pieces Terraform can't own:
+Two one-time, **idempotent** `gcloud` scripts (`set -euo pipefail`, `describe || create` for every resource) for the chicken-and-egg pieces Terraform can't own:
 
-- Create projects and link billing.
-- Enable APIs on the admin project: `cloudresourcemanager iam iamcredentials sts storage cloudbilling`.
-- State bucket: uniform bucket-level access plus versioning.
-- `terraform@<admin>.iam.gserviceaccount.com` with `roles/owner` on each managed project.
-- WIF pool `github-pool` with OIDC provider `github-provider` (issuer `https://token.actions.githubusercontent.com`), with `attribute.repository` mapped and an attribute condition restricting to my repo(s). Bind the SA with `roles/iam.workloadIdentityUser` on `principalSet://…/attribute.repository/tarikeshaq/<repo>`.
-- Print the admin project number, WIF provider path, and SA email for GitHub secrets.
+- **`gcp/admin-bootstrap.sh` (this repo, once for all apps):** create the admin project and link billing; enable `cloudresourcemanager iam iamcredentials sts storage cloudbilling serviceusage` there (the app Terraform SAs live there, so APIs that bill the caller's project must be on); add the deletion lien; create the WIF pool and provider.
+- **`infra/bootstrap/bootstrap.sh` (each app repo, once per app):** create the app projects and link billing; enable the APIs Terraform needs before its first run; in the admin project, create the app's state bucket (uniform access, public access prevention, versioning) and its `tf-<app>` / `tf-<app>-plan` SAs with the grants and WIF bindings above; print the admin project number and SA emails for GitHub secrets and tfvars.
+- Any app SA bound through WIF (the app's `<app>-ci` deploy SA too) uses the **admin** project number in its `principalSet://iam.googleapis.com/projects/<admin number>/locations/global/workloadIdentityPools/github-pool/…` member.
 
-Reference implementation: `tarikeshaq/learnit`, file `infra/bootstrap/bootstrap.sh` (local clone at `~/code/learnit`).
+Reference implementation: `tarikeshaq/plate-club`, file `infra/bootstrap/bootstrap.sh` (local clone at `~/code/plate-club`).
 
 ### Repo layout
 
@@ -187,7 +190,7 @@ Infra lives **inside the app monorepo** under `infra/`, not in a separate `-tf` 
 
 ```
 infra/
-  bootstrap/bootstrap.sh
+  bootstrap/bootstrap.sh   # per-app; the admin project comes from dotfiles gcp/admin-bootstrap.sh
   modules/<name>/{main,variables,outputs}.tf
   environments/{staging,prod}/
     backend.tf        # gcs backend: bucket=<state bucket>, prefix=<env>
@@ -225,7 +228,7 @@ infra/
 ### Patterns I use
 
 - **Image ownership belongs to app CI.** The `cloud-run` module sets `lifecycle { ignore_changes = [template[0].containers[0].image] }`; `image` only seeds creation (default `us-docker.pkg.dev/cloudrun/container/hello`). App CI deploys with `gcloud run deploy`.
-- **Keyless CI everywhere.** GitHub Actions auth uses WIF (`google-github-actions/auth@v2`), never SA keys. `ADMIN_PROJECT_NUMBER` is the only repo secret needed to build the provider path.
+- **Keyless CI everywhere.** GitHub Actions auth uses WIF (`google-github-actions/auth@v2`), never SA keys. `ADMIN_PROJECT_NUMBER` (the shared admin project's number) builds the provider path; the SA emails need the admin project ID.
 - **Separate SAs:** a runtime SA per service with least-privilege roles (`cloudsql.client`, `storage.objectAdmin`, `aiplatform.user`, …), and a CI SA (`<app>-ci`) with `artifactregistry.writer`, `run.developer`, `iam.serviceAccountUser` plus its own WIF binding.
 - **Secrets:** generated secrets (DB URLs) go Terraform → Secret Manager → Cloud Run `secret_env_vars`. Third-party API keys are **never** in `terraform.tfvars`. Pass them as `TF_VAR_<name>` (GitHub secret in CI, exported locally).
 - **Dormant features:** gate optional modules on a variable (`count = var.domain_name != "" ? 1 : 0`) so code can merge before an external prerequisite exists.
